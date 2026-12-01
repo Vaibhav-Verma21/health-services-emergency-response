@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Emergency {{ incident.reference_code }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <!-- Incident Card -->
+  <div class="col-lg-7">
+    <div class="ch-card p-4 priority-{{ incident.category.default_priority|lower }}">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h4 class="fw-700 mb-1">{{ incident.reference_code }}</h4>
+          <span class="badge-status status-{{ incident.status|lower }}">{{ incident.get_status_display }}</span>
+          {% if incident.sla_breached %}<span class="badge bg-danger ms-2 small">SLA Breached</span>{% endif %}
+        </div>
+        <small class="text-muted">{{ incident.raised_at|date:"d M Y, H:i" }}</small>
+      </div>
+
+      <table class="table table-borderless table-sm small mb-3">
+        <tr><th class="text-muted" width="35%">Type</th><td>{{ incident.category.name }}</td></tr>
+        <tr><th class="text-muted">Location</th>
+          <td>
+            {% if incident.location %}{{ incident.location.name }}{% endif %}
+            {% if incident.manual_location_note %}<br><span class="text-muted">{{ incident.manual_location_note }}</span>{% endif %}
+            {% if incident.latitude %}<br><code class="small">{{ incident.latitude }}, {{ incident.longitude }}</code>{% endif %}
+          </td>
+        </tr>
+        <tr><th class="text-muted">Description</th><td>{{ incident.description }}</td></tr>
+        <tr><th class="text-muted">Assigned To</th>
+          <td>{% if incident.assigned_to %}{{ incident.assigned_to.user.get_full_name|default:incident.assigned_to.user.username }}{% else %}<em class="text-muted">Unassigned</em>{% endif %}</td>
+        </tr>
+        <tr><th class="text-muted">Response Times</th>
+          <td>
+            {% if incident.time_to_acknowledge_seconds %}Ack: {{ incident.time_to_acknowledge_seconds }}s{% endif %}
+            {% if incident.time_to_arrival_seconds %} | Arrive: {{ incident.time_to_arrival_seconds }}s{% endif %}
+            {% if incident.time_to_resolution_seconds %} | Resolve: {{ incident.time_to_resolution_seconds }}s{% endif %}
+          </td>
+        </tr>
+      </table>
+
+      <!-- Responder / Admin Actions -->
+      {% if request.user.role in 'EMERGENCY_RESPONDER,HEALTH_ADMIN' %}
+      <div class="border-top pt-3">
+        <div class="row g-2">
+          <div class="col-md-6">
+            <form method="post" class="d-flex gap-2">{% csrf_token %}
+              <select name="status" class="input-field flex-grow-1">
+                {% for val, label in statuses %}
+                <option value="{{ val }}" {% if val == incident.status %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <input type="hidden" name="action" value="update_status">
+              <button class="btn-ch-primary px-3">Update</button>
+            </form>
+          </div>
+          {% if request.user.role == 'HEALTH_ADMIN' %}
+          <div class="col-md-6">
+            <form method="post" class="d-flex gap-2">{% csrf_token %}
+              <select name="responder_id" class="input-field flex-grow-1">
+                {% for r in responders %}<option value="{{ r.id }}">{{ r.user.get_full_name|default:r.user.username }}</option>{% endfor %}
+              </select>
+              <input type="hidden" name="action" value="reassign">
+              <button class="btn-ch-primary px-3">Reassign</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="col-lg-5">
+    <div class="ch-card p-3">
+      <div class="ch-card-header mb-3"><i class="bi bi-clock-history me-2"></i>Response Timeline</div>
+      <ul class="timeline">
+        {% for event in incident.timeline.all %}
+        <li class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="fw-600 small">{{ event.get_new_status_display|default:event.new_status }}</div>
+          <div class="text-muted" style="font-size:.78rem;">
+            {{ event.created_at|date:"d M H:i:s" }}
+            {% if event.actor %} · {{ event.actor.get_full_name|default:event.actor.username }}{% endif %}
+          </div>
+          {% if event.notes %}<div class="text-muted small mt-1">{{ event.notes }}</div>{% endif %}
+        </li>
+        {% empty %}
+        <li class="text-muted small">No events yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

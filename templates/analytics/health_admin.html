@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<h4 class="fw-700 mb-4"><i class="bi bi-bar-chart-line me-2"></i>Health Centre Analytics — Last {{ kpis.period_days }} Days</h4>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value text-primary">{{ kpis.appointments.total }}</div>
+      <div class="stat-card-label"><i class="bi bi-calendar2-check me-1"></i>Total Appointments</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value text-success">{{ kpis.appointments.completed }}</div>
+      <div class="stat-card-label">Completed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card emergency">
+      <div class="stat-card-value text-danger">{{ kpis.emergencies.active }}</div>
+      <div class="stat-card-label"><i class="bi bi-exclamation-octagon me-1"></i>Active Incidents</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card warning">
+      <div class="stat-card-value">{{ kpis.emergencies.sla_breached }}</div>
+      <div class="stat-card-label">SLA Breached</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value">{{ kpis.queue.tokens_today|default:"—" }}</div>
+      <div class="stat-card-label">OPD Tokens Today</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value">{{ kpis.queue.avg_wait_minutes|default:"—" }}</div>
+      <div class="stat-card-label">Avg Wait (min)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value">{{ kpis.staff.on_duty }}</div>
+      <div class="stat-card-label">Staff On Duty</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value">{{ kpis.emergencies.avg_response_seconds|default:"—" }}</div>
+      <div class="stat-card-label">Avg Ack Time (s)</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ch-card p-3">
+      <div class="ch-card-header mb-2">Appointment Volume — Daily</div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Date</th><th>Total</th><th>Completed</th><th>Cancelled</th></tr></thead>
+          <tbody>
+            {% for row in appointment_trends %}
+            <tr><td>{{ row.date }}</td><td>{{ row.total }}</td><td class="text-success">{{ row.completed }}</td><td class="text-danger">{{ row.cancelled }}</td></tr>
+            {% empty %}<tr><td colspan="4" class="text-muted text-center">No data</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ch-card p-3">
+      <div class="ch-card-header mb-2">Emergency Incidents by Category</div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Date</th><th>Category</th><th>Count</th></tr></thead>
+          <tbody>
+            {% for row in incident_trends %}
+            <tr><td>{{ row.date }}</td><td>{{ row.category }}</td><td class="fw-600">{{ row.count }}</td></tr>
+            {% empty %}<tr><td colspan="3" class="text-muted text-center">No incidents</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

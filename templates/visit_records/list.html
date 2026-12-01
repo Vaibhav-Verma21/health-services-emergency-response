@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Visit Records{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-700 mb-1"><i class="bi bi-file-medical me-2"></i>Clinical Visit Records</h4>
+    <p class="text-muted small mb-0">Encrypted medical records with strict role-based access and audit logging</p>
+  </div>
+  {% if request.user.role == "MEDICAL_OFFICER" %}
+  <a href="{% url 'visit_records:create' %}" class="btn btn-primary btn-sm">
+    <i class="bi bi-file-earmark-plus me-1"></i>New Visit Record
+  </a>
+  {% endif %}
+</div>
+
+{% if not is_own %}
+<div class="ch-card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small fw-600">Select Patient</label>
+      <select name="patient_id" class="form-select form-select-sm" required>
+        <option value="">Choose a student/staff patient...</option>
+        {% for p in patients %}
+        <option value="{{ p.id }}" {% if selected_patient and selected_patient.id == p.id %}selected{% endif %}>
+          {{ p.get_full_name|default:p.username }} ({{ p.username }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary btn-sm">Load Records</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="ch-card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm small align-middle mb-0">
+      <thead><tr><th>Visit Date</th><th>Patient</th><th>Doctor</th><th>Chief Complaint</th><th></th></tr></thead>
+      <tbody>
+        {% for rec in records %}
+        <tr>
+          <td>{{ rec.visit_date|date:"d M Y H:i" }}</td>
+          <td>{{ rec.patient.get_full_name|default:rec.patient.username }}</td>
+          <td>{{ rec.doctor.user.get_full_name|default:rec.doctor.user.username }}</td>
+          <td>{{ rec.chief_complaint|truncatechars:60 }}</td>
+          <td><a href="{% url 'visit_records:detail' rec.id %}" class="btn btn-outline-primary btn-sm py-0 px-2">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-muted text-center py-4">No visit records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Student & Staff Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-700 mb-1">Welcome, {{ request.user.get_full_name|default:request.user.username }}</h4>
+    <p class="text-muted small mb-0">Campus Health Portal — Appointments, OPD Queue &amp; Medical Records</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'appointments:book' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+    </a>
+    <a href="{% url 'visit_records:list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-file-medical me-1"></i>My Records
+    </a>
+    <a href="{% url 'emergencies:raise' %}" class="btn btn-danger btn-sm">
+      <i class="bi bi-exclamation-octagon me-1"></i>Raise SOS
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-card-value text-primary">{{ upcoming_appointments|length }}</div>
+      <div class="stat-card-label"><i class="bi bi-calendar2-check me-1"></i>Upcoming Appointments</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-card-value text-success">{{ active_tokens|length }}</div>
+      <div class="stat-card-label"><i class="bi bi-collection me-1"></i>Active OPD Tokens Today</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card emergency">
+      <div class="stat-card-value text-danger">{{ recent_incidents|length }}</div>
+      <div class="stat-card-label"><i class="bi bi-exclamation-triangle me-1"></i>Reported Emergencies</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ch-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="ch-card-header mb-0"><i class="bi bi-calendar-event me-2"></i>Upcoming Appointments</div>
+        <a href="{% url 'appointments:list' %}" class="small text-decoration-none">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Ref</th><th>Doctor</th><th>Date &amp; Time</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for appt in upcoming_appointments %}
+            <tr>
+              <td><a href="{% url 'appointments:detail' appt.id %}">{{ appt.reference_code }}</a></td>
+              <td>{{ appt.doctor.user.get_full_name|default:appt.doctor.user.username }}</td>
+              <td>{{ appt.appointment_date }} {{ appt.start_time|time:"H:i" }}</td>
+              <td><span class="badge bg-light text-dark border">{{ appt.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-3">No upcoming appointments. <a href="{% url 'appointments:book' %}">Book one now</a>.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ch-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="ch-card-header mb-0"><i class="bi bi-ticket-perforated me-2"></i>Active OPD Queue Tokens</div>
+        <a href="{% url 'queue_management:live' %}" class="small text-decoration-none">Live Queue</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Token</th><th>Doctor</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for token in active_tokens %}
+            <tr>
+              <td class="fw-600">{{ token.token_code }}</td>
+              <td>{% if token.doctor %}{{ token.doctor.user.get_full_name|default:token.doctor.user.username }}{% else %}OPD Desk{% endif %}</td>
+              <td><span class="badge bg-info text-dark">{{ token.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-muted text-center py-3">No active OPD tokens today.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="ch-card p-3">
+      <div class="ch-card-header mb-3"><i class="bi bi-shield-exclamation me-2"></i>My Recent Emergency Reports</div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Reference</th><th>Category</th><th>Status</th><th>Raised At</th></tr></thead>
+          <tbody>
+            {% for inc in recent_incidents %}
+            <tr>
+              <td><a href="{% url 'emergencies:detail' inc.id %}">{{ inc.reference_code }}</a></td>
+              <td>{{ inc.category.name }}</td>
+              <td><span class="badge bg-warning text-dark">{{ inc.get_status_display }}</span></td>
+              <td>{{ inc.raised_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-3">No emergency reports submitted.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

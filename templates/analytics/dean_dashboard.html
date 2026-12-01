@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Dean Dashboard{% endblock %}
+{% block content %}
+<div class="alert alert-info d-flex gap-2 py-2 small mb-4">
+  <i class="bi bi-shield-lock-fill flex-shrink-0 mt-1"></i>
+  <span><strong>Privacy Notice:</strong> This dashboard displays aggregate, de-identified statistics only. Individual patient records and health data are not accessible from this view.</span>
+</div>
+
+<h4 class="fw-700 mb-4"><i class="bi bi-bar-chart-fill me-2"></i>Campus Health Overview — Dean Dashboard</h4>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value text-primary">{{ kpis.appointments.total }}</div>
+      <div class="stat-card-label">Appointments ({{ kpis.period_days }}d)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value text-success">{{ kpis.appointments.completed }}</div>
+      <div class="stat-card-label">Completed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card emergency">
+      <div class="stat-card-value text-danger">{{ kpis.emergencies.total }}</div>
+      <div class="stat-card-label">Emergency Incidents</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-value">{{ kpis.patients_registered }}</div>
+      <div class="stat-card-label">Registered Students</div>
+    </div>
+  </div>
+</div>
+
+<div class="ch-card p-3 mb-4">
+  <div class="ch-card-header mb-2">Emergency Incidents by Category ({{ kpis.period_days }} days)</div>
+  <div class="table-responsive">
+    <table class="table table-sm small mb-0">
+      <thead><tr><th>Date</th><th>Emergency Type</th><th>Count</th></tr></thead>
+      <tbody>
+        {% for row in incident_trends %}
+        <tr><td>{{ row.date }}</td><td>{{ row.category }}</td><td class="fw-600">{{ row.count }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted text-center py-3">No incidents in this period.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

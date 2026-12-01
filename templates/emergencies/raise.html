@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Report Emergency{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="ch-card p-4 priority-critical">
+      <div class="ch-card-header d-flex align-items-center gap-2 text-danger mb-3">
+        <i class="bi bi-exclamation-octagon-fill fs-4"></i>
+        <span class="fs-5 fw-700">Report Campus Emergency</span>
+      </div>
+
+      <div class="alert alert-danger d-flex gap-2 py-2 small">
+        <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
+        <span>Use this form for genuine on-campus emergencies. For life-threatening emergencies call <strong>112</strong> first.</span>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+
+        <div class="mb-3">
+          <label class="form-label fw-600">Emergency Type <span class="text-danger">*</span></label>
+          <select name="category_id" class="input-field" required>
+            <option value="">— select emergency type —</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }} ({{ cat.get_default_priority_display }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-600">Brief Description <span class="text-danger">*</span></label>
+          <textarea name="description" class="input-field" rows="3" placeholder="What is happening? Any injuries? How many people affected?" required></textarea>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-600">Campus Location</label>
+            <select name="location_id" class="input-field">
+              <option value="">— select building/landmark —</option>
+              {% for loc in locations %}
+              <option value="{{ loc.id }}">{{ loc.name }} {% if loc.zone %}({{ loc.zone }}){% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-600">Other Location Detail</label>
+            <input type="text" name="manual_location_note" class="input-field" placeholder="e.g. near canteen, 3rd floor corridor">
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-5">
+            <label class="form-label fw-600 small">GPS Latitude</label>
+            <input type="number" step="any" id="id_latitude" name="latitude" class="input-field" placeholder="auto-fill with button →">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label fw-600 small">GPS Longitude</label>
+            <input type="number" step="any" id="id_longitude" name="longitude" class="input-field" placeholder="auto-fill with button →">
+          </div>
+          <div class="col-md-2 d-flex align-items-end">
+            <button type="button" id="btn_get_gps" class="btn btn-outline-secondary w-100 small">
+              <i class="bi bi-geo-alt me-1"></i>GPS
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-600">Your Contact Phone</label>
+          <input type="tel" name="contact_phone" class="input-field" placeholder="+91 XXXXX XXXXX">
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-600 small">Attachment (photo/PDF, max 5 MB)</label>
+          <input type="file" name="attachment" class="form-control" accept="image/jpeg,image/png,application/pdf">
+        </div>
+
+        <button type="submit" class="btn-ch-danger w-100 py-2 fs-6 fw-700">
+          <i class="bi bi-send-exclamation me-2"></i>Submit Emergency Report
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

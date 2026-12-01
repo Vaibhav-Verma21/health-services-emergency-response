@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Live OPD Queue{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-700 mb-0"><i class="bi bi-collection me-2"></i>Live OPD Queue — Today</h4>
+  <a href="{% url 'queue_management:kiosk' %}" class="btn btn-outline-secondary btn-sm" target="_blank">
+    <i class="bi bi-display me-1"></i>Kiosk View
+  </a>
+</div>
+
+{% if request.user.role in 'NURSING_STAFF,HEALTH_ADMIN' %}
+<div class="ch-card p-3 mb-4">
+  <div class="ch-card-header mb-3 small fw-600">Issue New Token</div>
+  <form method="post" class="row g-2 align-items-end">{% csrf_token %}
+    <input type="hidden" name="action" value="issue">
+    {% if request.user.role != 'STUDENT_STAFF' %}
+    <div class="col-md-4">
+      <label class="form-label small">Patient</label>
+      <select name="patient_id" class="input-field">
+        {% for p in patients %}<option value="{{ p.id }}">{{ p.get_full_name|default:p.username }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="col-md-4">
+      <label class="form-label small">Doctor (optional)</label>
+      <select name="doctor_id" class="input-field">
+        <option value="">— Any available —</option>
+        {% for d in doctors %}<option value="{{ d.id }}">{{ d.user.get_full_name|default:d.user.username }} ({{ d.department }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn-ch-primary py-2 px-4">Issue Token</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if request.user.role == 'STUDENT_STAFF' and my_tokens %}
+<div class="ch-card p-3 mb-4">
+  <div class="ch-card-header mb-3 small fw-600">Your Active Token(s)</div>
+  {% for t in my_tokens %}
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <span class="fw-700 fs-5">{{ t.token_code }}</span>
+    <span class="badge-status status-{{ t.status|lower }}">{{ t.get_status_display }}</span>
+    {% if t.queue_position.position %}<span class="text-muted small">Position {{ t.queue_position.position }} · ~{{ t.queue_position.estimated_wait_minutes }} min wait</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="ch-card">
+  <div class="ch-card-header">All Tokens Today</div>
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0 small">
+      <thead class="table-light"><tr>
+        <th>#</th><th>Token</th><th>Patient</th><th>Doctor</th><th>Status</th><th>Action</th>
+      </tr></thead>
+      <tbody>
+        {% for t in tokens %}
+        <tr>
+          <td>{{ t.token_number }}</td>
+          <td class="fw-600">{{ t.token_code }}</td>
+          <td>{{ t.patient.get_full_name|default:t.patient.username }}</td>
+          <td>{{ t.doctor.user.get_full_name|default:t.doctor.user.username|default:"—" }}</td>
+          <td><span class="badge-status status-{{ t.status|lower }}">{{ t.get_status_display }}</span></td>
+          <td>
+            {% if request.user.role in 'NURSING_STAFF,MEDICAL_OFFICER,HEALTH_ADMIN' and t.status not in 'COMPLETED,CANCELLED,SKIPPED' %}
+            <form method="post" class="d-inline-flex gap-1">{% csrf_token %}
+              <input type="hidden" name="action" value="transition">
+              <input type="hidden" name="token_id" value="{{ t.id }}">
+              <select name="status" class="form-select form-select-sm" style="width:auto">
+                {% for val, label in statuses %}<option value="{{ val }}" {% if val == t.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <button class="btn btn-sm btn-outline-primary">Save</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">No tokens issued today.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

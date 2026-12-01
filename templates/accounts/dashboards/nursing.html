@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Nursing OPD Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-700 mb-1">Nursing Station — {{ request.user.get_full_name|default:request.user.username }}</h4>
+    <p class="text-muted small mb-0">Today's OPD Token Queue &amp; Walk-in Triage</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'queue_management:live' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-collection me-1"></i>Manage Live Queue
+    </a>
+    <a href="{% url 'appointments:list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-calendar2-check me-1"></i>Appointments
+    </a>
+    <a href="{% url 'appointments:book' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-calendar-plus me-1"></i>Book Walk-in
+    </a>
+  </div>
+</div>
+
+<div class="ch-card p-3">
+  <div class="ch-card-header mb-3"><i class="bi bi-list-ol me-2"></i>Today's OPD Tokens</div>
+  <div class="table-responsive">
+    <table class="table table-sm small mb-0">
+      <thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Status</th><th>Issued</th></tr></thead>
+      <tbody>
+        {% for tok in today_tokens %}
+        <tr>
+          <td class="fw-600">{{ tok.token_code }}</td>
+          <td>{{ tok.patient.get_full_name|default:tok.patient.username }}</td>
+          <td>{% if tok.doctor %}{{ tok.doctor.user.get_full_name|default:tok.doctor.user.username }}{% else %}OPD Desk{% endif %}</td>
+          <td><span class="badge bg-light text-dark border">{{ tok.get_status_display }}</span></td>
+          <td>{{ tok.created_at|date:"H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-muted text-center py-3">No OPD tokens issued today.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

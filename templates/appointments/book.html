@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pikaday/css/pikaday.css">
+<style>
+  .time-picker-wrapper { position: relative; }
+  .time-picker-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1050;
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 0.5rem;
+    margin-top: 0.25rem;
+  }
+  .time-picker-menu.show { display: block; }
+  .time-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+    gap: 0.4rem;
+  }
+  .time-slot-btn {
+    border: 1px solid #dee2e6;
+    background: #f8f9fa;
+    border-radius: 0.375rem;
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .time-slot-btn:hover { border-color: #0d9488; background: #f0fdfa; color: #0f766e; }
+  .time-slot-btn.active { background: #0d9488; border-color: #0d9488; color: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6 col-md-8">
+    <div class="ch-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="ch-card-header mb-0"><i class="bi bi-calendar-plus me-2"></i>Book an Appointment</div>
+        <a href="{% url 'appointments:list' %}" class="small text-decoration-none">My Appointments</a>
+      </div>
+
+      {% if slots %}
+      <form method="post" id="bookAppointmentForm">{% csrf_token %}
+        <input type="hidden" name="slot_id" id="slotIdInput" required>
+
+        <div class="mb-3">
+          <label for="doctorFilter" class="form-label small fw-600">Doctor &amp; Department <span class="text-danger">*</span></label>
+          <select id="doctorFilter" class="form-select" required>
+            <option value="">Select a doctor...</option>
+          </select>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label for="datePicker" class="form-label small fw-600">Date (Pikaday) <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text bg-white"><i class="bi bi-calendar3"></i></span>
+              <input type="text" id="datePicker" class="form-control bg-white" placeholder="Select a date..." readonly required disabled>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label for="timePickerInput" class="form-label small fw-600">Time (Picktime) <span class="text-danger">*</span></label>
+            <div class="time-picker-wrapper">
+              <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-clock"></i></span>
+                <input type="text" id="timePickerInput" class="form-control bg-white" placeholder="Select a time..." readonly required disabled>
+              </div>
+              <div id="timePickerMenu" class="time-picker-menu">
+                <div id="timeSlotGrid" class="time-slot-grid"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label for="reasonInput" class="form-label small fw-600">Reason for Visit</label>
+          <textarea name="reason" id="reasonInput" class="form-control" rows="3" placeholder="Brief description of your concern"></textarea>
+        </div>
+
+        <button type="submit" class="btn-ch-primary w-100 py-2">Confirm Appointment</button>
+      </form>
+      {% else %}
+      <div class="text-center text-muted py-4">
+        <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
+        No slots available. Please contact the health centre.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if slots %}
+<script src="https://cdn.jsdelivr.net/npm/pikaday/pikaday.js"></script>
+<script>
+(function() {
+  const SLOTS = [
+    {% for slot in slots %}
+    {
+      id: "{{ slot.id }}",
+      doctorId: "{{ slot.doctor.id }}",
+      doctorLabel: "{{ slot.doctor.user.get_full_name|default:slot.doctor.user.username|escapejs }} — {{ slot.doctor.department|escapejs }}",
+      dateIso: "{{ slot.slot_date|date:'Y-m-d' }}",
+      timeLabel: "{{ slot.start_time|time:'H:i' }} – {{ slot.end_time|time:'H:i' }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ];
+  const PRESELECTED_ID = "{{ selected_slot_id|escapejs }}";
+
+  const doctorSelect = document.getElementById("doctorFilter");
+  const datePickerInput = document.getElementById("datePicker");
+  const timePickerInput = document.getElementById("timePickerInput");
+  const timePickerMenu = document.getElementById("timePickerMenu");
+  const timeSlotGrid = document.getElementById("timeSlotGrid");
+  const slotIdInput = document.getElementById("slotIdInput");
+  const form = document.getElementById("bookAppointmentForm");
+
+  let availableDatesSet = new Set();
+  let selectedDateIso = "";
+
+  function toIsoDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  // Populate unique doctors
+  const doctorsMap = new Map();
+  SLOTS.forEach(s => {
+    if (!doctorsMap.has(s.doctorId)) {
+      doctorsMap.set(s.doctorId, s.doctorLabel);
+    }
+  });
+  doctorsMap.forEach((label, id) => {
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = label;
+    doctorSelect.appendChild(opt);
+  });
+
+  // Initialize Pikaday
+  const pikaday = new Pikaday({
+    field: datePickerInput,
+    format: "YYYY-MM-DD",
+    minDate: new Date(),
+    disableDayFn: function(date) {
+      if (!doctorSelect.value) return true;
+      return !availableDatesSet.has(toIsoDate(date));
+    },
+    toString: function(date) {
+      return date.toLocaleDateString("en-GB", {
+        weekday: "short", day: "2-digit", month: "short", year: "numeric"
+      });
+    },
+    onSelect: function(date) {
+      selectedDateIso = toIsoDate(date);
+      populateTimes(doctorSelect.value, selectedDateIso);
+    }
+  });
+
+  function resetTime() {
+    slotIdInput.value = "";
+    timePickerInput.value = "";
+    timePickerInput.disabled = true;
+    timeSlotGrid.innerHTML = "";
+    timePickerMenu.classList.remove("show");
+  }
+
+  function onDoctorChange(doctorId) {
+    selectedDateIso = "";
+    datePickerInput.value = "";
+    pikaday.setDate(null, true);
+    resetTime();
+
+    if (!doctorId) {
+      availableDatesSet = new Set();
+      datePickerInput.disabled = true;
+      return;
+    }
+
+    availableDatesSet = new Set(
+      SLOTS.filter(s => s.doctorId === doctorId).map(s => s.dateIso)
+    );
+    datePickerInput.disabled = false;
+    pikaday.draw();
+  }
+
+  function populateTimes(doctorId, dateIso) {
+    resetTime();
+    if (!doctorId || !dateIso) return;
+
+    const matching = SLOTS.filter(s => s.doctorId === doctorId && s.dateIso === dateIso);
+    if (!matching.length) return;
+
+    matching.forEach(s => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "time-slot-btn";
+      btn.textContent = s.timeLabel;
+      btn.dataset.slotId = s.id;
+      btn.addEventListener("click", () => {
+        timeSlotGrid.querySelectorAll(".time-slot-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        slotIdInput.value = s.id;
+        timePickerInput.value = s.timeLabel;
+        timePickerMenu.classList.remove("show");
+      });
+      timeSlotGrid.appendChild(btn);
+    });
+    timePickerInput.disabled = false;
+  }
+
+  doctorSelect.addEventListener("change", () => onDoctorChange(doctorSelect.value));
+
+  timePickerInput.addEventListener("click", (e) => {
+    if (timePickerInput.disabled) return;
+    e.stopPropagation();
+    timePickerMenu.classList.toggle("show");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!timePickerMenu.contains(e.target) && e.target !== timePickerInput) {
+      timePickerMenu.classList.remove("show");
+    }
+  });
+
+  form.addEventListener("submit", (e) => {
+    if (!slotIdInput.value) {
+      e.preventDefault();
+      timePickerInput.focus();
+      if (!timePickerInput.disabled) {
+        timePickerMenu.classList.add("show");
+      }
+    }
+  });
+
+  // Preselect if ?slot_id=... was passed
+  if (PRESELECTED_ID) {
+    const target = SLOTS.find(s => s.id === PRESELECTED_ID);
+    if (target) {
+      doctorSelect.value = target.doctorId;
+      onDoctorChange(target.doctorId);
+      const [y, m, d] = target.dateIso.split("-").map(Number);
+      pikaday.setDate(new Date(y, m - 1, d), true);
+      selectedDateIso = target.dateIso;
+      populateTimes(target.doctorId, target.dateIso);
+      const btn = timeSlotGrid.querySelector(`[data-slot-id="${target.id}"]`);
+      if (btn) btn.click();
+    }
+  }
+})();
+</script>
+{% endif %}
+{% endblock %}

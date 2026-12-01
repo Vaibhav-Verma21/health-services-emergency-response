@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Visit Record{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-700 mb-1"><i class="bi bi-file-medical me-2"></i>Visit Record</h4>
+    <p class="text-muted small mb-0">
+      Patient: {{ record.patient.get_full_name|default:record.patient.username }} •
+      Doctor: {{ record.doctor.user.get_full_name|default:record.doctor.user.username }} •
+      {{ record.visit_date|date:"d M Y H:i" }}
+    </p>
+  </div>
+  <a href="{% url 'visit_records:list' %}" class="btn btn-outline-secondary btn-sm">Back to Records</a>
+</div>
+
+<div class="ch-card p-4">
+  <dl class="row small mb-0">
+    <dt class="col-sm-3 text-muted">Chief Complaint</dt>
+    <dd class="col-sm-9">{{ record.chief_complaint }}</dd>
+    <dt class="col-sm-3 text-muted">History of Present Illness</dt>
+    <dd class="col-sm-9">{{ record.history_of_present_illness|default:"—" }}</dd>
+    <dt class="col-sm-3 text-muted">Examination Findings</dt>
+    <dd class="col-sm-9">{{ record.examination_findings|default:"—" }}</dd>
+    <dt class="col-sm-3 text-muted">Diagnosis</dt>
+    <dd class="col-sm-9 fw-600">{{ record.diagnosis }}</dd>
+    <dt class="col-sm-3 text-muted">Treatment Plan</dt>
+    <dd class="col-sm-9">{{ record.treatment_plan|default:"—" }}</dd>
+    <dt class="col-sm-3 text-muted">Medications Prescribed</dt>
+    <dd class="col-sm-9">{{ record.medications_prescribed|default:"—" }}</dd>
+    <dt class="col-sm-3 text-muted">Follow-up Instructions</dt>
+    <dd class="col-sm-9">{{ record.follow_up_instructions|default:"—" }}</dd>
+    <dt class="col-sm-3 text-muted">Doctor Notes</dt>
+    <dd class="col-sm-9">{{ record.doctor_notes|default:"—" }}</dd>
+  </dl>
+</div>
+{% endblock %}

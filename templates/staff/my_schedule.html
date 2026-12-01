@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}My Schedule{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-700 mb-1">My Schedule &amp; Availability</h4>
+    <p class="text-muted small mb-0">{{ staff_profile.department }} — {{ staff_profile.consultation_room|default:"OPD" }}</p>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="toggle_duty">
+    <button type="submit" class="btn btn-sm {% if staff_profile.is_on_duty %}btn-success{% else %}btn-secondary{% endif %}">
+      {% if staff_profile.is_on_duty %}On Duty (Click to Toggle){% else %}Off Duty (Click to Toggle){% endif %}
+    </button>
+  </form>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="ch-card p-3">
+      <div class="ch-card-header mb-2">Generate Slots</div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="generate_slots">
+        <input type="date" name="slot_date" class="form-control form-control-sm mb-2" value="{{ today|date:'Y-m-d' }}" required>
+        <div class="row g-2 mb-2">
+          <div class="col"><input type="time" name="start_time" class="form-control form-control-sm" value="09:00" required></div>
+          <div class="col"><input type="time" name="end_time" class="form-control form-control-sm" value="13:00" required></div>
+        </div>
+        <input type="number" name="duration" class="form-control form-control-sm mb-2" value="20" min="10" max="60">
+        <button type="submit" class="btn btn-primary btn-sm w-100">Generate</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ch-card p-3">
+      <div class="ch-card-header mb-2">Upcoming Slots</div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Date</th><th>Time</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for slot in slots %}
+            <tr>
+              <td>{{ slot.slot_date }}</td>
+              <td>{{ slot.start_time|time:"H:i" }} – {{ slot.end_time|time:"H:i" }}</td>
+              <td>
+                {% if slot.is_booked %}<span class="badge bg-primary">Booked</span>
+                {% elif slot.is_blocked %}<span class="badge bg-secondary">Blocked</span>
+                {% else %}<span class="badge bg-success">Open</span>{% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-muted text-center py-3">No upcoming slots.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

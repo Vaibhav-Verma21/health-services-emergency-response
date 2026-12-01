@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Medical Officer Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h4 class="fw-700 mb-1">Dr. {{ request.user.get_full_name|default:request.user.username }}</h4>
+    <p class="text-muted small mb-0">
+      {% if staff_profile %}{{ staff_profile.department }} — {{ staff_profile.consultation_room|default:"OPD" }}{% else %}Medical Officer Workspace{% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'staff:my_schedule' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-clock me-1"></i>My Schedule
+    </a>
+    <a href="{% url 'visit_records:create' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-file-earmark-plus me-1"></i>New Visit Record
+    </a>
+    <a href="{% url 'visit_records:list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-folder2-open me-1"></i>Patient Records
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ch-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="ch-card-header mb-0"><i class="bi bi-calendar2-day me-2"></i>Today's Appointments</div>
+        <a href="{% url 'appointments:list' %}" class="small text-decoration-none">All Appointments</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Time</th><th>Patient</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for appt in today_appointments %}
+            <tr>
+              <td>{{ appt.start_time|time:"H:i" }}</td>
+              <td>{{ appt.patient.get_full_name|default:appt.patient.username }}</td>
+              <td><span class="badge bg-light text-dark border">{{ appt.get_status_display }}</span></td>
+              <td>
+                <a href="{% url 'appointments:detail' appt.id %}" class="btn btn-outline-secondary btn-sm py-0 px-2">View</a>
+                <a href="{% url 'visit_records:create' %}?appointment_id={{ appt.id }}" class="btn btn-outline-primary btn-sm py-0 px-2">Record</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-muted text-center py-3">No appointments scheduled for today.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ch-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="ch-card-header mb-0"><i class="bi bi-people me-2"></i>Assigned OPD Queue</div>
+        <a href="{% url 'queue_management:live' %}" class="small text-decoration-none">Queue Board</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+          <thead><tr><th>Token</th><th>Patient</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for tok in assigned_queue %}
+            <tr>
+              <td class="fw-600">{{ tok.token_code }}</td>
+              <td>{{ tok.patient.get_full_name|default:tok.patient.username }}</td>
+              <td><span class="badge bg-info text-dark">{{ tok.get_status_display }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-muted text-center py-3">No patients waiting in your queue.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,238 @@
+/* ============================================================
+   CampusHealth — Application CSS
+   Design language: clean, accessible healthcare UI
+   Palette: soft teal primary, urgent red for emergencies
+   ============================================================ */
+
+:root {
+  --ch-primary: #0d6efd;
+  --ch-teal: #0f9d89;
+  --ch-teal-light: #e6f7f5;
+  --ch-red: #dc3545;
+  --ch-amber: #ffc107;
+  --ch-bg: #f4f7fb;
+  --ch-surface: #ffffff;
+  --ch-text: #1a2238;
+  --ch-muted: #6c757d;
+  --ch-border: #dee2e6;
+  --ch-navbar-bg: #1a2238;
+  --ch-footer-bg: #f8f9fa;
+  --shadow-sm: 0 1px 4px rgba(0,0,0,.08);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.12);
+  --radius: 0.75rem;
+}
+
+/* ===== Base ===== */
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--ch-bg);
+  color: var(--ch-text);
+  font-size: 0.925rem;
+}
+
+/* ===== Navbar ===== */
+.ch-navbar {
+  background: var(--ch-navbar-bg) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18);
+}
+.ch-navbar .navbar-brand {
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: -.3px;
+}
+.text-ch-red { color: var(--ch-red) !important; }
+.ch-navbar .nav-link {
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background .15s;
+}
+.ch-navbar .nav-link:hover, .ch-navbar .nav-link.active {
+  background: rgba(255,255,255,.12);
+}
+.fw-700 { font-weight: 700; }
+
+/* ===== Avatar circle ===== */
+.avatar-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--ch-teal);
+  color: white;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+/* ===== SOS Floating Action Button ===== */
+.sos-fab {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--ch-red);
+  color: white;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  box-shadow: 0 0 0 0 rgba(220,53,69,.5);
+  animation: sos-pulse 2s infinite;
+  z-index: 1050;
+  flex-direction: column;
+  user-select: none;
+  border: 3px solid rgba(255,255,255,.35);
+}
+@keyframes sos-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(220,53,69,.5); }
+  70%  { box-shadow: 0 0 0 16px rgba(220,53,69,0); }
+  100% { box-shadow: 0 0 0 0 rgba(220,53,69,0); }
+}
+
+/* ===== Cards ===== */
+.ch-card {
+  background: var(--ch-surface);
+  border: 1px solid var(--ch-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.ch-card-header {
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--ch-border);
+  font-weight: 600;
+}
+
+/* ===== KPI Stat Cards ===== */
+.stat-card {
+  background: var(--ch-surface);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--ch-teal);
+  transition: box-shadow .15s;
+}
+.stat-card:hover { box-shadow: var(--shadow-md); }
+.stat-card.emergency { border-left-color: var(--ch-red); }
+.stat-card.warning { border-left-color: var(--ch-amber); }
+.stat-card-value { font-size: 2rem; font-weight: 700; line-height: 1; }
+.stat-card-label { font-size: 0.8rem; color: var(--ch-muted); margin-top: .2rem; }
+
+/* ===== Status badges ===== */
+.badge-status {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: .3em .65em;
+  border-radius: 2rem;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+}
+.status-raised      { background:#fff3cd; color:#856404; }
+.status-assigned    { background:#cfe2ff; color:#084298; }
+.status-acknowledged{ background:#d1ecf1; color:#0c5460; }
+.status-en_route    { background:#d4edda; color:#155724; }
+.status-arrived     { background:#c3e6cb; color:#155724; }
+.status-resolved    { background:#d6d8d9; color:#383d41; }
+.status-confirmed   { background:#d1ecf1; color:#0c5460; }
+.status-pending     { background:#fff3cd; color:#856404; }
+.status-completed   { background:#d4edda; color:#155724; }
+.status-cancelled   { background:#f8d7da; color:#721c24; }
+.status-waiting     { background:#fff3cd; color:#856404; }
+.status-called      { background:#cfe2ff; color:#084298; }
+.status-in_consultation { background:#d4edda; color:#155724; }
+
+/* ===== Incident priority ===== */
+.priority-critical { border-left: 4px solid var(--ch-red) !important; }
+.priority-high     { border-left: 4px solid var(--ch-amber) !important; }
+.priority-medium   { border-left: 4px solid var(--ch-teal) !important; }
+
+/* ===== Timeline ===== */
+.timeline { list-style: none; padding: 0; margin: 0; position: relative; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 1rem;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: var(--ch-border);
+}
+.timeline-item {
+  padding: .5rem .5rem .5rem 2.5rem;
+  position: relative;
+}
+.timeline-dot {
+  position: absolute;
+  left: .5rem;
+  top: .75rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--ch-teal);
+  border: 2px solid white;
+  box-shadow: 0 0 0 2px var(--ch-teal);
+}
+
+/* ===== Queue Kiosk Display ===== */
+.kiosk-token {
+  background: white;
+  border-radius: var(--radius);
+  padding: 1.5rem 2rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  transition: transform .15s;
+}
+.kiosk-token.called {
+  background: var(--ch-teal);
+  color: white;
+  animation: kiosk-flash 1s infinite;
+}
+@keyframes kiosk-flash {
+  50% { opacity: .7; }
+}
+
+/* ===== Forms ===== */
+.input-field {
+  border-radius: .5rem;
+  border: 1.5px solid var(--ch-border);
+  padding: .55rem .9rem;
+  font-size: .9rem;
+  transition: border-color .15s, box-shadow .15s;
+  width: 100%;
+}
+.input-field:focus {
+  border-color: var(--ch-teal);
+  box-shadow: 0 0 0 3px rgba(15,157,137,.15);
+  outline: none;
+}
+.btn-ch-primary {
+  background: var(--ch-teal);
+  color: white;
+  border: none;
+  border-radius: .5rem;
+  padding: .55rem 1.4rem;
+  font-weight: 600;
+  transition: background .15s, transform .1s;
+}
+.btn-ch-primary:hover { background: #0a8073; transform: translateY(-1px); }
+.btn-ch-danger {
+  background: var(--ch-red);
+  color: white;
+  border: none;
+  border-radius: .5rem;
+  padding: .55rem 1.4rem;
+  font-weight: 600;
+}
+
+/* ===== Footer ===== */
+.ch-footer { background: var(--ch-footer-bg); border-top: 1px solid var(--ch-border); }
+
+/* ===== Responsive utilities ===== */
+@media (max-width: 768px) {
+  .sos-fab { width: 56px; height: 56px; font-size: .72rem; bottom: 1rem; right: 1rem; }
+  .stat-card-value { font-size: 1.5rem; }
+}
