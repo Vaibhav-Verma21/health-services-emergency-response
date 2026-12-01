@@ -1,8 +1,4 @@
 # Campus Health Services & Emergency Response Coordination Platform
-
-**Course:** INT253 — Web Development in Python using Django | CA3  
-**Team:** Vaibhav Verma (12305069) · Dhiraj Kumar (12306281) · Manvendra Pratap Singh (12307365)
-
 > For a complete module-by-module architecture & code walkthrough, see [PROJECT_GUIDE.md](PROJECT_GUIDE.md).
 
 ---
@@ -172,7 +168,7 @@ celery -A config beat --loglevel=info
 | Medical Officer | `dr_patel` | `doctor@2024` | Appointments, OPD queue, encrypted visit records |
 | Nursing Staff | `nurse_kavya` | `nurse@2024` | Queue management, appointment check-in |
 | Emergency Responder | `responder1` | `resp@2024` | Emergency inbox, acknowledge/update incidents |
-| Student | `vaibhav` | `student@2024` | Book appointments, queue tokens, raise SOS, own records |
+| Student | `Student` | `student@2024` | Book appointments, queue tokens, raise SOS, own records |
 
 ---
 
